@@ -119,7 +119,7 @@ import*as b from"three";var I=matchMedia("(pointer:coarse)").matches,Y=I?2:3,Et=
   window.__TERRES_JOLT__={Jolt,jolt,character,terrainBody,controller,version:"CharacterVirtual / terrain mesh / preview"};
  }catch(error){
   console.error("Jolt CharacterVirtual:",error);
-  status.textContent="Jolt : contrôleur non chargé · déplacement classique";
+  status.textContent="Jolt : échec · "+String(error&&error.message?error.message:error).slice(0,110);status.title=String(error&&error.stack?error.stack:error);
   status.style.borderColor="#ff9b9b";
  }
 })();
