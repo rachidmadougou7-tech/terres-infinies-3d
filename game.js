@@ -9,7 +9,7 @@ import*as b from"three";var I=matchMedia("(pointer:coarse)").matches,Y=I?2:3,Et=
  try{
   const {JoltPhysics}=await import("three/examples/jsm/physics/JoltPhysics.js");
   const physics=await JoltPhysics();
-  const px=R.pos.x+10, pz=R.pos.z+7, ground=x(px,pz);
+  const px=R.pos.x+5.5; let pz=R.pos.z+2.5; while(X(px,pz)) pz+=2; const ground=x(px,pz);
   const platform=new b.Mesh(new b.BoxGeometry(9,.5,8),new b.MeshStandardMaterial({color:0x263b4b,metalness:.55,roughness:.48}));
   platform.position.set(px,ground-.25,pz);
   platform.castShadow=true;platform.receiveShadow=true;O.add(platform);physics.addMesh(platform,0);
@@ -26,7 +26,7 @@ import*as b from"three";var I=matchMedia("(pointer:coarse)").matches,Y=I?2:3,Et=
    ball.position.set(px-1.8+i*1.8,ground+7.2,pz+1.5);
    ball.castShadow=true;O.add(ball);physics.addMesh(ball,1,.32);count++;
   }
-  status.textContent="Jolt : actif · "+count+" corps physiques";
+  status.textContent="Jolt : actif · "+count+" objets";status.title="Zone de test physique située près du point de départ.";
   status.style.borderColor="#75e6b5";
   window.__TERRES_JOLT__={physics,platform,count,version:"Three.js r187 / Jolt WASM"};
  }catch(error){
