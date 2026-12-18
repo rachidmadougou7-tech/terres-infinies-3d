@@ -1,0 +1,19 @@
+{
+  "name": "Terres Infinies 3D",
+  "short_name": "Terres Infinies",
+  "description": "Explorez un monde 3D généré à l'infini.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
