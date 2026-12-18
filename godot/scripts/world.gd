@@ -86,6 +86,10 @@ func _create_water() -> void:
     water.material_override = material
     add_child(water)
 
+func _smoothstep(edge0: float, edge1: float, value: float) -> float:
+    var t := clampf((value - edge0) / (edge1 - edge0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
 func _height_at(x: float, z: float) -> float:
     var broad := terrain_noise.get_noise_2d(x, z)
     var detail := detail_noise.get_noise_2d(x, z)
@@ -98,14 +102,14 @@ func _height_at(x: float, z: float) -> float:
         height = height * 0.18 + 0.22
 
     # Broad dry lowlands and high rocky mountain zones.
-    var desert := smoothstep(0.22, 0.40, climate) * (1.0 - smoothstep(0.46, 0.54, climate))
+    var desert := _smoothstep(0.22, 0.40, climate) * (1.0 - _smoothstep(0.46, 0.54, climate))
     height = lerpf(height, 0.12 + detail * 0.08, desert)
-    var mountain := smoothstep(0.69, 0.82, climate)
+    var mountain := _smoothstep(0.69, 0.82, climate)
     var ridge := 1.0 - absf(terrain_noise.get_noise_2d(x * 0.45, z * 0.45))
     var peaks := 10.0 + ridge * 24.0 + detail * 1.5
     height = lerpf(height, peaks, mountain)
 
-    var sea := 1.0 - smoothstep(-0.64, -0.42, climate)
+    var sea := 1.0 - _smoothstep(-0.64, -0.42, climate)
     return lerpf(height, -1.3, sea)
 
 func _biome_color(x: float, z: float, height: float) -> Color:
@@ -158,18 +162,20 @@ func _build_chunk(cx: int, cz: int) -> Node3D:
             surface.set_color(_biome_color(wx, wz, wy))
             surface.set_uv(Vector2(float(x) / GRID_RESOLUTION, float(z) / GRID_RESOLUTION))
             surface.add_vertex(Vector3(wx, wy, wz))
-            if x < GRID_RESOLUTION and z < GRID_RESOLUTION:
-                var a := z * (GRID_RESOLUTION + 1) + x
-                var b := a + 1
-                var c := a + GRID_RESOLUTION + 1
-                var d := c + 1
-                # Vertices are submitted in cell order; use matching winding for upward normals.
-                surface.add_index(a)
-                surface.add_index(c)
-                surface.add_index(b)
-                surface.add_index(b)
-                surface.add_index(c)
-                surface.add_index(d)
+
+    # Add indices only after all vertices exist in the SurfaceTool.
+    for z in range(GRID_RESOLUTION):
+        for x in range(GRID_RESOLUTION):
+            var a := z * (GRID_RESOLUTION + 1) + x
+            var b := a + 1
+            var c := a + GRID_RESOLUTION + 1
+            var d := c + 1
+            surface.add_index(a)
+            surface.add_index(c)
+            surface.add_index(b)
+            surface.add_index(b)
+            surface.add_index(c)
+            surface.add_index(d)
 
     surface.generate_normals()
     var mesh_instance := MeshInstance3D.new()
