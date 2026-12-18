@@ -1,4 +1,4 @@
-const CACHE='terres-infinies-shell-v1';
+const CACHE='terres-infinies-shell-v2';
 const SHELL=['/','/game.js','/manifest.webmanifest','/icon.svg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith('terres-infinies-')&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim()})()));
