@@ -10,12 +10,13 @@ var detail_noise := FastNoiseLite.new()
 var climate_noise := FastNoiseLite.new()
 var loaded_chunks: Dictionary = {}
 var camera: Camera3D
+var player: CharacterBody3D
 var terrain_material: StandardMaterial3D
 
 func _ready() -> void:
     _configure_noise()
     _create_environment()
-    _create_camera()
+    _create_player()
     _create_water()
     _update_chunks()
 
@@ -68,10 +69,15 @@ func _create_environment() -> void:
     sun.shadow_enabled = true
     add_child(sun)
 
-func _create_camera() -> void:
-    camera = Camera3D.new()
-    camera.set_script(load("res://scripts/free_camera.gd"))
-    add_child(camera)
+func _create_player() -> void:
+    var player_scene := load("res://scenes/player.tscn") as PackedScene
+    if player_scene == null:
+        push_error("Player scene not found: res://scenes/player.tscn")
+        return
+    player = player_scene.instantiate() as CharacterBody3D
+    player.position = Vector3(0.0, _height_at(0.0, 0.0) + 0.1, 0.0)
+    add_child(player)
+    camera = player.get_node("CameraPivot/Camera3D") as Camera3D
 
 func _create_water() -> void:
     var water := MeshInstance3D.new()
