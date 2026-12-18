@@ -230,3 +230,47 @@ function createForestSystem(Jolt,jolt,physicsSystem){
  return {chop:chop,update:update,get wood(){return wood},get activeTrees(){return trees.size}};
 }
 
+
+
+/* TERRES_AUDIO_SYSTEM - WebAudio procedural audio, Safari-safe unlock */
+var AUDIO=null;
+(function(){
+ let ctx=null,master=null,ambience=null,noiseBuffer=null,unlocked=false,stepClock=0,birdClock=7,windOsc=null,windGain=null,waterGain=null,lastBiome=-1;
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ function ensure(){
+  if(ctx)return ctx;
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  ctx=new AC();master=ctx.createGain();master.gain.value=.62;master.connect(ctx.destination);
+  const size=Math.floor(ctx.sampleRate*2);noiseBuffer=ctx.createBuffer(1,size,ctx.sampleRate);const data=noiseBuffer.getChannelData(0);for(let i=0;i<size;i++)data[i]=Math.random()*2-1;
+  ambience=ctx.createGain();ambience.gain.value=0;ambience.connect(master);
+  const src=ctx.createBufferSource();src.buffer=noiseBuffer;src.loop=true;
+  const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=520;
+  const ambGain=ctx.createGain();ambGain.gain.value=.12;src.connect(filter);filter.connect(ambGain);ambGain.connect(ambience);src.start();
+  windOsc=ctx.createOscillator();windOsc.type="sine";windOsc.frequency.value=78;windGain=ctx.createGain();windGain.gain.value=.018;windOsc.connect(windGain);windGain.connect(ambience);windOsc.start();
+  waterGain=ctx.createGain();waterGain.gain.value=0;waterGain.connect(master);
+  const waterSrc=ctx.createBufferSource();waterSrc.buffer=noiseBuffer;waterSrc.loop=true;const wf=ctx.createBiquadFilter();wf.type="bandpass";wf.frequency.value=780;wf.Q.value=.55;const wg=ctx.createGain();wg.gain.value=.16;waterSrc.connect(wf);wf.connect(wg);wg.connect(waterGain);waterSrc.start();
+  return ctx;
+ }
+ function unlock(){const c=ensure();if(!c)return;c.resume().then(()=>{unlocked=c.state==="running"}).catch(()=>{});}
+ addEventListener("pointerdown",unlock,{passive:true,once:false});addEventListener("touchend",unlock,{passive:true,once:false});addEventListener("keydown",unlock,{once:false});
+ function tone(freq,dur,type="sine",vol=.12,endFreq=null){if(!ctx||!unlocked)return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(30,endFreq),t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.03)}
+ function thump(dur=.12,vol=.18,cut=900){if(!ctx||!unlocked)return;const t=ctx.currentTime,s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noiseBuffer;f.type="lowpass";f.frequency.value=cut;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur)}
+ function bird(){if(!ctx||!unlocked)return;const base=1700+Math.random()*1500;for(let n=0;n<2+Math.floor(Math.random()*3);n++){const delay=n*.105,at=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(base,at);o.frequency.exponentialRampToValueAtTime(base*(1.18+Math.random()*.24),at+.065);o.frequency.exponentialRampToValueAtTime(base*.88,at+.14);g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(.035,at+.018);g.gain.exponentialRampToValueAtTime(.0001,at+.16);o.connect(g);g.connect(master);o.start(at);o.stop(at+.17)}}
+ function effect(name){if(!ctx||!unlocked)return;
+  if(name==="swing"){tone(230,.13,"triangle",.08,95);return}
+  if(name==="axe-hit"){thump(.16,.26,620);tone(105,.12,"triangle",.08,55);return}
+  if(name==="tree-fall"){tone(95,.75,"sawtooth",.13,38);setTimeout(()=>{thump(.34,.3,360);tone(52,.28,"sine",.14,34)},430);return}
+  if(name==="step-grass"){thump(.075,.09,850);return}
+  if(name==="step-tall"){thump(.055,.055,1700);tone(620,.055,"sine",.018,390);return}
+  if(name==="step-sand"){thump(.09,.12,500);return}
+  if(name==="step-rock"){thump(.065,.14,1250);tone(310,.045,"triangle",.025,180);return}
+ }
+ function nearestWater(px,pz){let best=1e9;const gx=Math.floor(px/2),gz=Math.floor(pz/2);for(let z=gz-18;z<=gz+18;z+=2)for(let x0=gx-18;x0<=gx+18;x0+=2){if(Gt(x0,z)!==0)continue;const p=J(x0,z),d=Math.hypot(p[0]-px,p[1]-pz);if(d<best)best=d}return best}
+ function update(dt){if(!ctx||!unlocked)return;const p=R.pos,biome=Gt(p.x/2,p.z/2),speed=(window.__TERRES_JOLT__&&window.__TERRES_JOLT__.controller?window.__TERRES_JOLT__.controller.speed:(R.speed||0)),moving=speed>.75,run=speed>6.2;
+  const forest=biome===2?1:biome===3?.22:biome===1?.12:.08;ambience.gain.setTargetAtTime(forest,ctx.currentTime,.8);windGain.gain.setTargetAtTime(biome===2?.022:.012,ctx.currentTime,1.2);
+  if(moving&&R.grounded!==false){stepClock-=dt;if(stepClock<=0){const tall=biome===2&&N(p.x/7+11,p.z/7-5)>.59;effect(biome===3?"step-rock":biome===1?"step-sand":tall?"step-tall":"step-grass");stepClock=run?.29:.48}}else stepClock=Math.min(stepClock,.08);
+  const water=nearestWater(p.x,p.z),level=clamp(1-water/34,0,1);waterGain.gain.setTargetAtTime(level*.72,ctx.currentTime,.35);
+  birdClock-=dt;if(birdClock<=0){if(biome===2||biome===0&&water<22)bird();birdClock=5+Math.random()*13}
+ }
+ AUDIO={play:effect,update:update,unlock:unlock,get enabled(){return !!(ctx&&unlocked)}};
+})();
