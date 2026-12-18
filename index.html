@@ -1,1 +1,59 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Terres Infinies 3D</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;font-family:system-ui,sans-serif;color:#fff}canvas{display:block;touch-action:none}body{user-select:none;-webkit-user-select:none}#hud{position:fixed;top:10px;left:10px;background:#0008;padding:8px 12px;border-radius:8px;font-size:13px;line-height:1.5;pointer-events:none}#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1020;font-size:20px;transition:opacity .6s}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script></head><body><div id="load">Génération du monde…</div><div id="hud"></div><script type="module" src="/game.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="Explorez un monde 3D généré à l'infini dans Terres Infinies 3D.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Terres Infinies">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<title>Terres Infinies 3D</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#0b1020;font-family:system-ui,-apple-system,sans-serif;color:#fff;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{display:block;touch-action:none}
+#hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 10px);max-width:min(76vw,340px);background:#07101dcc;padding:9px 12px;border:1px solid #ffffff26;border-radius:12px;font-size:12px;line-height:1.5;pointer-events:none;backdrop-filter:blur(10px);z-index:5}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1020;font-size:18px;transition:opacity .6s;z-index:20}
+#pwa-install,#pwa-update{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);border:1px solid #8be9ff88;border-radius:999px;background:#102b43ee;color:white;padding:12px 18px;font:600 14px system-ui;box-shadow:0 8px 28px #0008;display:none;min-height:46px;white-space:nowrap}
+#pwa-update{bottom:calc(env(safe-area-inset-bottom,0px) + 72px);background:#183d35ee}
+@media (orientation:portrait) and (pointer:coarse){#hud{max-width:65vw;font-size:11px}}
+@media (max-height:420px){#hud{top:calc(env(safe-area-inset-top,0px) + 5px);padding:5px 8px;font-size:10px}#pwa-install,#pwa-update{padding:8px 13px;min-height:40px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="load">Génération du monde…</div>
+<div id="hud"></div>
+<button id="pwa-install" type="button">Installer le jeu</button>
+<button id="pwa-update" type="button">Mise à jour disponible · Recharger</button>
+<script>
+(() => {
+ let deferredPrompt=null;
+ const install=document.getElementById('pwa-install');
+ const update=document.getElementById('pwa-update');
+ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ if(isIOS&&!isStandalone){install.textContent='Ajouter à l’écran d’accueil';install.style.display='block';install.addEventListener('click',()=>alert('Pour installer le jeu : dans Safari, touchez Partager, puis « Sur l’écran d’accueil », et enfin Ajouter.'))}
+ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredPrompt=event;install.style.display='block'});
+ install.addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;install.style.display='none'});
+ if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js').then(reg=>{
+   const showUpdate=()=>{if(reg.waiting&&navigator.serviceWorker.controller)update.style.display='block'};
+   showUpdate();
+   reg.addEventListener('updatefound',()=>{const worker=reg.installing;if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='installed')showUpdate()})});
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update()});
+   update.addEventListener('click',()=>{if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'})});
+   navigator.serviceWorker.addEventListener('controllerchange',()=>window.location.reload());
+  }).catch(error=>console.warn('Service worker indisponible',error));
+ }
+})();
+</script>
+<script type="module" src="/game.js"></script>
+</body>
+</html>
