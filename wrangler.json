@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "terres-infinies-3d",
-  "main": "worker.js",
+  "main": "worker-pwa.js",
   "compatibility_date": "2025-06-01"
 }
