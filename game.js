@@ -235,7 +235,7 @@ function createForestSystem(Jolt,jolt,physicsSystem){
 /* TERRES_AUDIO_SYSTEM - WebAudio procedural audio, Safari-safe unlock */
 var AUDIO=null;
 (function(){
- let ctx=null,master=null,ambience=null,noiseBuffer=null,unlocked=false,stepClock=0,birdClock=7,windOsc=null,windGain=null,waterGain=null,lastBiome=-1;
+ let ctx=null,master=null,ambience=null,noiseBuffer=null,unlocked=false,stepClock=0,birdClock=7,windOsc=null,windGain=null,waterGain=null,waterClock=0,waterDistance=1000;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function ensure(){
   if(ctx)return ctx;
@@ -269,7 +269,7 @@ var AUDIO=null;
  function update(dt){if(!ctx||!unlocked)return;const p=R.pos,biome=Gt(p.x/2,p.z/2),speed=(window.__TERRES_JOLT__&&window.__TERRES_JOLT__.controller?window.__TERRES_JOLT__.controller.speed:(R.speed||0)),moving=speed>.75,run=speed>6.2;
   const forest=biome===2?1:biome===3?.22:biome===1?.12:.08;ambience.gain.setTargetAtTime(forest,ctx.currentTime,.8);windGain.gain.setTargetAtTime(biome===2?.022:.012,ctx.currentTime,1.2);
   if(moving&&R.grounded!==false){stepClock-=dt;if(stepClock<=0){const tall=biome===2&&N(p.x/7+11,p.z/7-5)>.59;effect(biome===3?"step-rock":biome===1?"step-sand":tall?"step-tall":"step-grass");stepClock=run?.29:.48}}else stepClock=Math.min(stepClock,.08);
-  const water=nearestWater(p.x,p.z),level=clamp(1-water/34,0,1);waterGain.gain.setTargetAtTime(level*.72,ctx.currentTime,.35);
+  waterClock-=dt;if(waterClock<=0){waterClock=.65;waterDistance=nearestWater(p.x,p.z)}const level=clamp(1-waterDistance/34,0,1);waterGain.gain.setTargetAtTime(level*.72,ctx.currentTime,.35);
   birdClock-=dt;if(birdClock<=0){if(biome===2||biome===0&&water<22)bird();birdClock=5+Math.random()*13}
  }
  AUDIO={play:effect,update:update,unlock:unlock,get enabled(){return !!(ctx&&unlocked)}};
