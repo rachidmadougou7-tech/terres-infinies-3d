@@ -185,9 +185,18 @@ func _build_chunk(cx: int, cz: int) -> Node3D:
 
     surface.generate_normals()
     var mesh_instance := MeshInstance3D.new()
-    mesh_instance.mesh = surface.commit()
+    var terrain_mesh := surface.commit()
+    mesh_instance.mesh = terrain_mesh
     mesh_instance.material_override = terrain_material
     chunk.add_child(mesh_instance)
+
+    var terrain_body := StaticBody3D.new()
+    terrain_body.name = "TerrainCollision"
+    var terrain_collision := CollisionShape3D.new()
+    terrain_collision.shape = terrain_mesh.create_trimesh_shape()
+    terrain_body.add_child(terrain_collision)
+    chunk.add_child(terrain_body)
+
     _add_chunk_trees(chunk, cx, cz)
     return chunk
 
