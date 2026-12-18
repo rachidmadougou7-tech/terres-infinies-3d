@@ -63,8 +63,8 @@ import*as b from"three";var I=matchMedia("(pointer:coarse)").matches,Y=I?2:3,Et=
   character=new Jolt.CharacterVirtual(characterSettings,new Jolt.RVec3(R.pos.x,R.pos.y,R.pos.z),Jolt.Quat.prototype.sIdentity(),physicsSystem);
   updateSettings=new Jolt.ExtendedUpdateSettings();
   desiredVelocity=new b.Vector3();
-  const objectVsFilter=physicsSystem.GetObjectVsBroadPhaseLayerFilter();
-  const pairFilter=physicsSystem.GetObjectLayerPairFilter();
+  const objectVsFilter=jolt.GetObjectVsBroadPhaseLayerFilter();
+  const pairFilter=jolt.GetObjectLayerPairFilter();
   const movingBP=new Jolt.DefaultBroadPhaseLayerFilter(objectVsFilter,1);
   const movingLayer=new Jolt.DefaultObjectLayerFilter(pairFilter,1);
   const bodyFilter=new Jolt.BodyFilter(),shapeFilter=new Jolt.ShapeFilter();
