@@ -164,6 +164,9 @@ function createForestSystem(Jolt,jolt,physicsSystem){
  const capsuleSettings=new Jolt.CapsuleShapeSettings(1.05,.3),capsuleResult=capsuleSettings.Create();
  if(capsuleResult.HasError())throw new Error("Forme physique des troncs impossible");
  const treeShape=capsuleResult.Get();Jolt.destroy(capsuleSettings);
+ const dynamicTreeSettings=new Jolt.CylinderShapeSettings(1.05,.24),dynamicTreeResult=dynamicTreeSettings.Create();
+ if(dynamicTreeResult.HasError())throw new Error("Forme dynamique des troncs impossible");
+ const dynamicTreeShape=dynamicTreeResult.Get();Jolt.destroy(dynamicTreeSettings);
  const trees=new Map(),falling=[],logs=[];let wood=0,scanTimer=0;
  const logMaterial=new b.MeshStandardMaterial({color:0x8b5a2b,roughness:.95}),logGeometry=new b.CylinderGeometry(.13,.13,.85,7);
  function removeBody(tree){if(!tree.body)return;const id=tree.body.GetID();bodyInterface.RemoveBody(id);bodyInterface.DestroyBody(id);tree.body=null}
@@ -187,7 +190,15 @@ function createForestSystem(Jolt,jolt,physicsSystem){
  function makeFallenTree(tree,dx,dz){
   const root=new b.Group(),trunk=new b.Mesh(tt.trunk,ot.trunk),canopy=new b.Mesh(tt.canopy,ot.canopy);
   trunk.castShadow=canopy.castShadow=true;root.add(trunk,canopy);root.position.set(tree.x,tree.y,tree.z);root.scale.setScalar(tree.scale);O.add(root);
-  const len=Math.hypot(dx,dz)||1;falling.push({root:root,dx:dx/len,dz:dz/len,t:0,tree:tree});
+  const position=new Jolt.RVec3(tree.x,tree.y+1.05,tree.z),rotation=Jolt.Quat.prototype.sIdentity();
+  const settings=new Jolt.BodyCreationSettings(dynamicTreeShape,position,rotation,Jolt.EMotionType_Dynamic,1);
+  settings.mFriction=.85;settings.mRestitution=.05;settings.mLinearDamping=.18;settings.mAngularDamping=.12;settings.mAllowSleeping=true;
+  const body=bodyInterface.CreateBody(settings);Jolt.destroy(settings);Jolt.destroy(position);
+  if(!body){O.remove(root);throw new Error("Corps dynamique de l'arbre impossible")}
+  bodyInterface.AddBody(body.GetID(),Jolt.EActivation_Activate);
+  const len=Math.hypot(dx,dz)||1,axis=new Jolt.Vec3(dz/len*4.2,0,-dx/len*4.2);
+  bodyInterface.SetAngularVelocity(body.GetID(),axis);Jolt.destroy(axis);
+  falling.push({root:root,body:body,tree:tree,t:0});
  }
  function dropLogs(tree){
   for(let n=0;n<3;n++){const angle=n*2.094+v(tree.s,tree.o)*6.28,mesh=new b.Mesh(logGeometry,logMaterial);
@@ -203,7 +214,17 @@ function createForestSystem(Jolt,jolt,physicsSystem){
  }
  function update(dt){
   scanTimer-=dt;if(scanTimer<=0){scanTimer=.65;refresh()}
-  for(let i=falling.length-1;i>=0;i--){const item=falling[i];item.t=Math.min(1,item.t+dt/1.15);const angle=item.t*1.48;item.root.rotation.x=item.dz*angle;item.root.rotation.z=-item.dx*angle;if(item.t>=1){O.remove(item.root);falling.splice(i,1);dropLogs(item.tree)}}
+  for(let i=falling.length-1;i>=0;i--){
+   const item=falling[i],id=item.body.GetID(),p=bodyInterface.GetPosition(id),q=bodyInterface.GetRotation(id);
+   item.root.position.set(p.GetX(),p.GetY()-1.05,p.GetZ());
+   item.root.quaternion.set(q.GetX(),q.GetY(),q.GetZ(),q.GetW());
+   item.t+=dt;
+   const av=bodyInterface.GetAngularVelocity(id),angular=Math.hypot(av.GetX(),av.GetY(),av.GetZ());Jolt.destroy(av);
+   if(item.t>1.4&&angular<.28){
+    item.tree.x=item.root.position.x;item.tree.z=item.root.position.z;item.tree.y=x(item.tree.x,item.tree.z);
+    removeBody(item.tree);O.remove(item.root);falling.splice(i,1);dropLogs(item.tree);
+   }
+  }
   for(let i=logs.length-1;i>=0;i--){const log=logs[i];if(Math.hypot(log.position.x-R.pos.x,log.position.z-R.pos.z)<1.35&&Math.abs(log.position.y-R.pos.y)<2.4){O.remove(log);logs.splice(i,1);wood++;xt.toast("Bois récupéré +1 · Total : "+wood)}}
  }
  return {chop:chop,update:update,get wood(){return wood},get activeTrees(){return trees.size}};
